@@ -1,0 +1,1 @@
+https://github.com/CallumBeaney/Tokenized-Place-Names-Japan/tree/main
