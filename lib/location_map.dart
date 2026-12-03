@@ -3,11 +3,17 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'classes.dart';
+import 'config.dart';
 
 class LocationMap extends StatefulWidget {
   final Location? location;
+  final Difficulty difficulty;
 
-  const LocationMap({super.key, required this.location});
+  const LocationMap({
+    super.key,
+    required this.location,
+    required this.difficulty,
+  });
 
   @override
   State<LocationMap> createState() => _LocationMapState();
@@ -93,13 +99,8 @@ class _LocationMapState extends State<LocationMap>
           cameraConstraint: .containCenter(bounds: _japanBounds),
           backgroundColor: Colors.white,
           backgroundGridOptions: null,
-          interactionOptions: const InteractionOptions(
-            flags:
-                InteractiveFlag.drag |
-                InteractiveFlag.flingAnimation |
-                InteractiveFlag.pinchZoom |
-                InteractiveFlag.doubleTapZoom |
-                InteractiveFlag.scrollWheelZoom,
+          interactionOptions: InteractionOptions(
+            flags: mapInteractionFlagsFor(widget.difficulty),
           ),
         ),
         children: [

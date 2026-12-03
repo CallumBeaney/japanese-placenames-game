@@ -1,3 +1,5 @@
+import 'package:flutter_map/flutter_map.dart';
+
 import 'classes.dart';
 
 const Difficulty defaultDifficulty = .medium;
@@ -23,3 +25,17 @@ int minRandomReadingsFor(Difficulty difficulty) => switch (difficulty) {
       .hard => (3, 5),
       .extraHard => (5, 7),
     };
+
+int mapInteractionFlagsFor(Difficulty difficulty) => switch (difficulty) {
+  .easy =>
+    InteractiveFlag.drag |
+        InteractiveFlag.flingAnimation |
+        InteractiveFlag.pinchZoom |
+        InteractiveFlag.doubleTapZoom |
+        InteractiveFlag.scrollWheelZoom,
+  .medium =>
+    InteractiveFlag.pinchZoom |
+        InteractiveFlag.doubleTapZoom |
+        InteractiveFlag.scrollWheelZoom,
+  .hard || .extraHard => InteractiveFlag.none,
+};

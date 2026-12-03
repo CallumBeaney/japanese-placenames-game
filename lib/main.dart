@@ -190,7 +190,10 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             ),
             const Divider(height: 1, thickness: 0.7, color: Colors.black),
-            LocationMap(location: cubit.state.currentLocation),
+            LocationMap(
+              location: cubit.state.currentLocation,
+              difficulty: cubit.state.difficulty,
+            ),
             const Divider(height: 1, thickness: 0.7, color: Colors.black),
             Expanded(
               child: LayoutBuilder(
