@@ -11,6 +11,9 @@ class const LocationState({
   final Location? currentLocation,
   final Set<Location> usedLocations = const {},
   final Set<int> correctGuessIds = const {},
+  final Difficulty difficulty = .medium,
+  final List<KanaReadingGroup> readingGroups = const [],
+  final Map<int, String> selectedReadings = const {},
 }) {
   Set<Location> get correctLocations =>
       usedLocations.where((e) => correctGuessIds.contains(e.code)).toSet();
@@ -29,14 +32,24 @@ class LocationCubit extends Cubit<LocationState> {
     resetLocations();
   }
 
+  Set<Location> get validLocations {
+    final (minKanji, maxKanji) = kanjiCountForDifficulty(state.difficulty);
+    return sourceLocations
+        .where(
+          (e) =>
+              e.nameKanaNotes == null &&
+              !e.nameKanji.split('').any(kanaKit.isKana) &&
+              e.nameKanji.length >= minKanji &&
+              e.nameKanji.length <= maxKanji,
+        )
+        .toSet();
+  }
+
   void resetLocations() {
-    final shuffledLocations =
-        (sourceLocations.where((e) => e.nameKanaNotes == null).toList()
-              ..shuffle())
-            .toSet();
+    final shuffledLocations = (validLocations.toList()..shuffle()).toSet();
 
     if (shuffledLocations.isEmpty) {
-      emit(const LocationState());
+      emit(LocationState(difficulty: state.difficulty));
       return;
     }
 
@@ -47,6 +60,29 @@ class LocationCubit extends Cubit<LocationState> {
         locations: shuffledLocations.skip(1).toSet(),
         currentLocation: current,
         usedLocations: {current},
+        difficulty: state.difficulty,
+        readingGroups: buildReadingGroups(current, state.difficulty),
+      ),
+    );
+  }
+
+  void setDifficulty(Difficulty difficulty) {
+    final current = state.currentLocation;
+    emit(
+      state.copyWith(
+        difficulty: difficulty,
+        readingGroups: current == null
+            ? const []
+            : buildReadingGroups(current, difficulty),
+        selectedReadings: const {},
+      ),
+    );
+  }
+
+  void selectReading(int groupIndex, String reading) {
+    emit(
+      state.copyWith(
+        selectedReadings: {...state.selectedReadings, groupIndex: reading},
       ),
     );
   }
@@ -65,6 +101,8 @@ class LocationCubit extends Cubit<LocationState> {
         currentLocation: next,
         usedLocations: {...state.usedLocations, next},
         correctGuessIds: state.nextCorrectGuessIds(correct),
+        readingGroups: buildReadingGroups(next, state.difficulty),
+        selectedReadings: const {},
       ),
     );
   }

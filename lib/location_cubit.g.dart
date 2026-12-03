@@ -15,6 +15,12 @@ abstract class _$LocationStateCWProxy {
 
   LocationState correctGuessIds(Set<int> correctGuessIds);
 
+  LocationState difficulty(Difficulty difficulty);
+
+  LocationState readingGroups(List<KanaReadingGroup> readingGroups);
+
+  LocationState selectedReadings(Map<int, String> selectedReadings);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `LocationState(...).copyWith.fieldName(value)`.
@@ -28,6 +34,9 @@ abstract class _$LocationStateCWProxy {
     Location? currentLocation,
     Set<Location> usedLocations,
     Set<int> correctGuessIds,
+    Difficulty difficulty,
+    List<KanaReadingGroup> readingGroups,
+    Map<int, String> selectedReadings,
   });
 }
 
@@ -54,6 +63,18 @@ class _$LocationStateCWProxyImpl implements _$LocationStateCWProxy {
   LocationState correctGuessIds(Set<int> correctGuessIds) =>
       call(correctGuessIds: correctGuessIds);
 
+  @override
+  LocationState difficulty(Difficulty difficulty) =>
+      call(difficulty: difficulty);
+
+  @override
+  LocationState readingGroups(List<KanaReadingGroup> readingGroups) =>
+      call(readingGroups: readingGroups);
+
+  @override
+  LocationState selectedReadings(Map<int, String> selectedReadings) =>
+      call(selectedReadings: selectedReadings);
+
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
   /// The public API rejects `null` for non-nullable fields. To update a single field use `LocationState(...).copyWith.fieldName(value)`.
@@ -68,6 +89,9 @@ class _$LocationStateCWProxyImpl implements _$LocationStateCWProxy {
     Object? currentLocation = const $CopyWithPlaceholder(),
     Object? usedLocations = const $CopyWithPlaceholder(),
     Object? correctGuessIds = const $CopyWithPlaceholder(),
+    Object? difficulty = const $CopyWithPlaceholder(),
+    Object? readingGroups = const $CopyWithPlaceholder(),
+    Object? selectedReadings = const $CopyWithPlaceholder(),
   }) {
     return LocationState(
       locations: locations == const $CopyWithPlaceholder() || locations == null
@@ -89,6 +113,22 @@ class _$LocationStateCWProxyImpl implements _$LocationStateCWProxy {
           ? _value.correctGuessIds
           // ignore: cast_nullable_to_non_nullable
           : correctGuessIds as Set<int>,
+      difficulty:
+          difficulty == const $CopyWithPlaceholder() || difficulty == null
+          ? _value.difficulty
+          // ignore: cast_nullable_to_non_nullable
+          : difficulty as Difficulty,
+      readingGroups:
+          readingGroups == const $CopyWithPlaceholder() || readingGroups == null
+          ? _value.readingGroups
+          // ignore: cast_nullable_to_non_nullable
+          : readingGroups as List<KanaReadingGroup>,
+      selectedReadings:
+          selectedReadings == const $CopyWithPlaceholder() ||
+              selectedReadings == null
+          ? _value.selectedReadings
+          // ignore: cast_nullable_to_non_nullable
+          : selectedReadings as Map<int, String>,
     );
   }
 }
