@@ -14,7 +14,7 @@ const kanaKit = KanaKit(
   ),
 );
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: .snake)
 class const Location({
   required final int code,
   required final String nameKanji,

@@ -29,7 +29,7 @@ class _LocationMapState extends State<LocationMap>
     const LatLng(46.5, 147.0),
   );
 
-  final MapController _controller = MapController();
+  MapController _controller = MapController();
   AnimationController? _animController;
 
   LatLng get _targetCenter {
@@ -41,7 +41,17 @@ class _LocationMapState extends State<LocationMap>
   @override
   void didUpdateWidget(covariant LocationMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.location != oldWidget.location && widget.location != null) {
+    if (widget.difficulty != oldWidget.difficulty) {
+      _animController?.dispose();
+      _animController = null;
+
+      final oldController = _controller;
+      _controller = MapController();
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => oldController.dispose(),
+      );
+    } else if (widget.location != oldWidget.location &&
+        widget.location != null) {
       _animateTo(_targetCenter, _defaultZoom);
     }
   }
@@ -90,6 +100,7 @@ class _LocationMapState extends State<LocationMap>
       width: .infinity,
       height: size.height * (size.width < 600 ? 0.45 : 0.5),
       child: FlutterMap(
+        key: ValueKey(widget.difficulty),
         mapController: _controller,
         options: MapOptions(
           initialCenter: _targetCenter,

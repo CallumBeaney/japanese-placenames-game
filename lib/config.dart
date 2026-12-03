@@ -15,7 +15,7 @@ int minRandomReadingsFor(Difficulty difficulty) => switch (difficulty) {
   .easy => 0,
   .medium => 1,
   .hard => 2,
-  .extraHard => 2,
+  .extraHard => 3,
 };
 
 (int, int) kanjiCountForDifficulty(Difficulty difficulty) =>
