@@ -18,6 +18,14 @@ class const LocationState({
   Set<Location> get correctLocations =>
       usedLocations.where((e) => correctGuessIds.contains(e.code)).toSet();
 
+  int get correctCount => correctGuessIds.length;
+
+  int get incorrectCount {
+    final answeredCount =
+        usedLocations.length - (currentLocation != null ? 1 : 0);
+    return (answeredCount - correctCount).clamp(0, answeredCount);
+  }
+
   Set<int> nextCorrectGuessIds(bool correct) =>
       correct && currentLocation != null
       ? {...correctGuessIds, currentLocation!.code}
@@ -107,9 +115,18 @@ class LocationCubit extends Cubit<LocationState> {
     );
   }
 
-  bool answerCorrect() => state.selectedReadings.values.every(
-    (reading) =>
-        state.currentLocation?.nameKanaBreakdown.split(',').contains(reading) ??
-        false,
-  );
+  bool answerCorrect() {
+    final loc = state.currentLocation;
+    if (loc == null) return false;
+    final expected = loc.nameKanaBreakdown
+        .split(',')
+        .map(kanaKit.toHiragana)
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (state.selectedReadings.length != expected.length) return false;
+    for (var i = 0; i < expected.length; i++) {
+      if (state.selectedReadings[i] != expected[i]) return false;
+    }
+    return true;
+  }
 }

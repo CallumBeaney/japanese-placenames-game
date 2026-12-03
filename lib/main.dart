@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import './answer_result_dialog.dart';
 import './classes.dart';
 import './location_cubit.dart';
 import './location_map.dart';
@@ -21,6 +22,7 @@ class MyApp extends StatelessWidget {
       create: (_) => LocationCubit(sourceLocations: placenames),
       child: MaterialApp(
         title: 'Flutter Demo',
+        debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: .fromSeed(
             seedColor: Colors.grey,
@@ -49,6 +51,37 @@ class _MyHomePageState extends State<MyHomePage> {
   void dispose() {
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _showResultModal(BuildContext context, LocationCubit cubit) {
+    final location = cubit.state.currentLocation;
+    if (location == null) return;
+
+    final isCorrect = cubit.answerCorrect();
+    final userAnswer = List.generate(
+      cubit.state.readingGroups.length,
+      (i) => cubit.state.selectedReadings[i] ?? '',
+    ).join();
+
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: '回答結果',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 350),
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) =>
+          AnswerResultDialog(
+            location: location,
+            isCorrect: isCorrect,
+            userAnswer: userAnswer,
+            onNext: () {
+              Navigator.of(dialogContext).pop();
+              cubit.nextLocation(isCorrect);
+            },
+          ),
+    );
   }
 
   @override
@@ -83,7 +116,43 @@ class _MyHomePageState extends State<MyHomePage> {
         body: Column(
           children: [
             const Divider(height: 0.9, thickness: 0.6, color: Colors.black),
-            const SizedBox(height: kToolbarHeight / 2),
+            SizedBox(
+              height: kToolbarHeight / 2,
+              child: Padding(
+                padding: const .symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisAlignment: .spaceBetween,
+                  children: [
+                    if (cubit.state.correctCount > 0)
+                      Row(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: .center,
+                        children: [
+                          const Icon(CupertinoIcons.circle, size: 14),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${cubit.state.correctCount}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ],
+                      ),
+                    if (cubit.state.incorrectCount > 0)
+                      Row(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: .center,
+                        children: [
+                          Text(
+                            '${cubit.state.incorrectCount}',
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(CupertinoIcons.xmark, size: 14),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
             const Divider(height: 1, thickness: 0.7, color: Colors.black),
             LocationMap(location: cubit.state.currentLocation),
             const Divider(height: 1, thickness: 0.7, color: Colors.black),
@@ -184,9 +253,7 @@ class _MyHomePageState extends State<MyHomePage> {
                           ),
                         ),
                         onPressed: allSelected
-                            ? () => context.read<LocationCubit>().nextLocation(
-                                true,
-                              )
+                            ? () => _showResultModal(context, cubit)
                             : null,
                         child: const Text('回答する'),
                       ),
