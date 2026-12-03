@@ -41,6 +41,13 @@ int maxReadingsFor(Difficulty difficulty) => switch (difficulty) {
   .extraHard => 6,
 };
 
+int minRandomReadingsFor(Difficulty difficulty) => switch (difficulty) {
+  .easy => 0,
+  .medium => 1,
+  .hard => 2,
+  .extraHard => 2,
+};
+
 (int, int) kanjiCountForDifficulty(Difficulty difficulty) =>
     switch (difficulty) {
       .easy => (2, 3),
@@ -68,30 +75,57 @@ class const KanaReadingGroup({
   required final List<String> options,
 });
 
-// TODO: possibly refactor to receive the kanji's source location so the correct pronuncation can be guaranteed to be in the selection
-Set<String> readingSelection(String kanji, int maxCount) {
-  if (kanji.length != 1) return {};
+// We want to ensure the same number of readings for each kanji.
+// So add the correct answer, then others for that kanji, and then top up with random ones.
+Set<String> readingSelection(
+  String kanji,
+  String correctReading,
+  Difficulty difficulty,
+) {
+  final maxCount = maxReadingsFor(difficulty);
 
-  final readings = readingsFor(kanji);
-  final takeCount = maxCount - readings.length;
-  if (takeCount <= 0) return readings;
+  final selected = {correctReading};
 
-  final randomReadings =
-      (allKanaChunks.where((e) => !readings.contains(e)).toList()..shuffle())
-          .take(takeCount)
-          .toSet();
+  final altReadingsCount =
+      maxCount - (selected.length + minRandomReadingsFor(difficulty));
+  if (altReadingsCount > 0) {
+    final dictReadings =
+        (readingsFor(kanji).where((e) => !selected.contains(e)).toList()
+              ..shuffle())
+            .take(altReadingsCount);
+    selected.addAll(dictReadings);
+  }
 
-  return readings.union(randomReadings);
+  if (selected.length < maxCount) {
+    final randomReadings =
+        (allKanaChunks.where((e) => !selected.contains(e)).toList()..shuffle())
+            .take(maxCount - selected.length);
+    selected.addAll(randomReadings);
+  }
+
+  return selected;
 }
 
 List<KanaReadingGroup> buildReadingGroups(
   Location location,
   Difficulty difficulty,
-) => [
-  for (final kanji in location.nameKanji.split(''))
-    KanaReadingGroup(
-      kanji: kanji,
-      options: readingSelection(kanji, maxReadingsFor(difficulty)).toList()
-        ..shuffle(),
-    ),
-];
+) {
+  final kanjis = location.nameKanji.split('');
+  final kanaChunks = location.nameKanaBreakdown
+      .split(',')
+      .map(kanaKit.toHiragana)
+      .where((s) => s.isNotEmpty)
+      .toList();
+
+  return [
+    for (final (index, kanji) in kanjis.indexed)
+      KanaReadingGroup(
+        kanji: kanji,
+        options: readingSelection(
+          kanji,
+          index < kanaChunks.length ? kanaChunks[index] : '',
+          difficulty,
+        ).toList()..shuffle(),
+      ),
+  ];
+}

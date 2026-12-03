@@ -11,7 +11,7 @@ class const LocationState({
   final Location? currentLocation,
   final Set<Location> usedLocations = const {},
   final Set<int> correctGuessIds = const {},
-  final Difficulty difficulty = .medium,
+  final Difficulty difficulty = .extraHard,
   final List<KanaReadingGroup> readingGroups = const [],
   final Map<int, String> selectedReadings = const {},
 }) {
@@ -32,24 +32,32 @@ class LocationCubit extends Cubit<LocationState> {
     resetLocations();
   }
 
-  Set<Location> get validLocations {
-    final (minKanji, maxKanji) = kanjiCountForDifficulty(state.difficulty);
+  Set<Location> validLocationsFor(Difficulty difficulty) {
+    final (minKanji, maxKanji) = kanjiCountForDifficulty(difficulty);
     return sourceLocations
         .where(
           (e) =>
               e.nameKanaNotes == null &&
               !e.nameKanji.split('').any(kanaKit.isKana) &&
               e.nameKanji.length >= minKanji &&
-              e.nameKanji.length <= maxKanji,
+              e.nameKanji.length <= maxKanji &&
+              e.nameKanaBreakdown
+                      .split(',')
+                      .where((s) => s.isNotEmpty)
+                      .length ==
+                  e.nameKanji.length,
         )
         .toSet();
   }
 
-  void resetLocations() {
-    final shuffledLocations = (validLocations.toList()..shuffle()).toSet();
+  void resetLocations({Difficulty? difficulty}) {
+    final targetDifficulty = difficulty ?? state.difficulty;
+    final shuffledLocations = (validLocationsFor(
+      targetDifficulty,
+    ).toList()..shuffle()).toSet();
 
     if (shuffledLocations.isEmpty) {
-      emit(LocationState(difficulty: state.difficulty));
+      emit(LocationState(difficulty: targetDifficulty));
       return;
     }
 
@@ -60,23 +68,15 @@ class LocationCubit extends Cubit<LocationState> {
         locations: shuffledLocations.skip(1).toSet(),
         currentLocation: current,
         usedLocations: {current},
-        difficulty: state.difficulty,
-        readingGroups: buildReadingGroups(current, state.difficulty),
+        difficulty: targetDifficulty,
+        readingGroups: buildReadingGroups(current, targetDifficulty),
       ),
     );
   }
 
   void setDifficulty(Difficulty difficulty) {
-    final current = state.currentLocation;
-    emit(
-      state.copyWith(
-        difficulty: difficulty,
-        readingGroups: current == null
-            ? const []
-            : buildReadingGroups(current, difficulty),
-        selectedReadings: const {},
-      ),
-    );
+    if (difficulty == state.difficulty) return;
+    resetLocations(difficulty: difficulty);
   }
 
   void selectReading(int groupIndex, String reading) {
@@ -106,4 +106,10 @@ class LocationCubit extends Cubit<LocationState> {
       ),
     );
   }
+
+  bool answerCorrect() => state.selectedReadings.values.every(
+    (reading) =>
+        state.currentLocation?.nameKanaBreakdown.split(',').contains(reading) ??
+        false,
+  );
 }

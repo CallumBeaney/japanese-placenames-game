@@ -13,6 +13,7 @@ class LocationMap extends StatefulWidget {
   State<LocationMap> createState() => _LocationMapState();
 }
 
+// todo: zooming doesn't centrefocus.
 class _LocationMapState extends State<LocationMap>
     with TickerProviderStateMixin {
   static const _defaultCenter = LatLng(36.2048, 138.2529);
@@ -74,9 +75,10 @@ class _LocationMapState extends State<LocationMap>
   @override
   Widget build(BuildContext context) {
     final loc = widget.location;
+    final size = MediaQuery.sizeOf(context);
     return SizedBox(
       width: .infinity,
-      height: MediaQuery.sizeOf(context).height * 0.5,
+      height: size.height * (size.width < 600 ? 0.45 : 0.5),
       child: FlutterMap(
         mapController: _controller,
         options: MapOptions(
@@ -84,7 +86,8 @@ class _LocationMapState extends State<LocationMap>
           initialZoom: _defaultZoom,
           minZoom: 4,
           maxZoom: 8,
-          backgroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: Colors.white,
+          backgroundGridOptions: null,
           interactionOptions: const InteractionOptions(
             flags:
                 InteractiveFlag.pinchZoom |
@@ -96,6 +99,7 @@ class _LocationMapState extends State<LocationMap>
           TileLayer(
             urlTemplate:
                 'https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png',
+            minNativeZoom: 5,
             maxNativeZoom: 14,
             userAgentPackageName: 'com.example.jp_placenames_game',
           ),
@@ -111,6 +115,31 @@ class _LocationMapState extends State<LocationMap>
                     Icons.location_pin,
                     color: Colors.red,
                     size: 36,
+                  ),
+                ),
+                Marker(
+                  point: LatLng(loc.latitude, loc.longitude),
+                  width: 200,
+                  height: 32,
+                  alignment: .bottomCenter,
+                  child: Align(
+                    alignment: .topCenter,
+                    child: Container(
+                      padding: const .fromLTRB(8, 5, 8, 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .85),
+                        borderRadius: .circular(6),
+                      ),
+                      child: Text(
+                        loc.nameKanji,
+                        maxLines: 1,
+                        overflow: .ellipsis,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Colors.black,
+                          fontWeight: FontWeight.normal,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],

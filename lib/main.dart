@@ -1,6 +1,8 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import './classes.dart';
 import './location_cubit.dart';
 import './location_map.dart';
 import './placenames.dart';
@@ -31,76 +33,86 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class MyHomePage extends StatelessWidget {
+class MyHomePage extends StatefulWidget {
   const MyHomePage({super.key, required this.title});
 
   final String title;
 
   @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cubit = context.watch<LocationCubit>();
+    final readingGroups = cubit.state.readingGroups;
+    final allSelected =
+        readingGroups.isNotEmpty &&
+        cubit.state.selectedReadings.length == readingGroups.length;
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(title),
-      ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final readingGroups = cubit.state.readingGroups;
-          final isNarrow =
-              constraints.maxWidth < 600 ||
-              (readingGroups.isNotEmpty &&
-                  constraints.maxWidth / readingGroups.length < 200);
+    return BlocListener<LocationCubit, LocationState>(
+      listenWhen: (previous, current) =>
+          previous.currentLocation != current.currentLocation,
+      listener: (context, state) {
+        if (_scrollController.hasClients && _scrollController.offset > 0) {
+          _scrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 1200),
+            curve: Curves.easeInOutQuad,
+          );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: kToolbarHeight / 2,
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+          title: Text(
+            widget.title,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        body: Column(
+          children: [
+            const Divider(height: 0.9, thickness: 0.6, color: Colors.black),
+            const SizedBox(height: kToolbarHeight / 2),
+            const Divider(height: 1, thickness: 0.7, color: Colors.black),
+            LocationMap(location: cubit.state.currentLocation),
+            const Divider(height: 1, thickness: 0.7, color: Colors.black),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isNarrow =
+                      constraints.maxWidth < 600 ||
+                      (readingGroups.isNotEmpty &&
+                          constraints.maxWidth / readingGroups.length < 200);
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: constraints.maxWidth,
-                minHeight: (constraints.maxHeight - 32).clamp(0.0, .infinity),
-              ),
-              child: Column(
-                mainAxisAlignment: .spaceAround,
-                children: [
-                  const Divider(height: 1, thickness: 1, color: Colors.black),
-                  LocationMap(location: cubit.state.currentLocation),
-                  const Divider(height: 1, thickness: 1, color: Colors.black),
-                  const SizedBox(height: 15),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: [
-                        if (isNarrow)
-                          Column(
-                            children: [
-                              for (final (index, group)
-                                  in readingGroups.indexed) ...[
-                                KanaGroup(
-                                  kanji: group.kanji,
-                                  options: group.options,
-                                  selected: cubit.state.selectedReadings[index],
-                                  onSelected: (reading) =>
-                                      cubit.selectReading(index, reading),
-                                ),
-                                if (index < readingGroups.length - 1)
-                                  const Divider(),
-                              ],
-                            ],
-                          )
-                        else
-                          Table(
-                            defaultVerticalAlignment: .top,
-                            border: .symmetric(
-                              inside: BorderSide(
-                                color: Theme.of(context).dividerColor,
-                              ),
-                            ),
-                            children: [
-                              TableRow(
+                  return SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const .symmetric(horizontal: 16, vertical: 12),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth - 32,
+                        minHeight: (constraints.maxHeight - 24).clamp(
+                          0.0,
+                          .infinity,
+                        ),
+                      ),
+                      child: Center(
+                        child: isNarrow
+                            ? Column(
+                                mainAxisSize: .min,
                                 children: [
                                   for (final (index, group)
-                                      in readingGroups.indexed)
+                                      in readingGroups.indexed) ...[
                                     KanaGroup(
                                       kanji: group.kanji,
                                       options: group.options,
@@ -108,25 +120,115 @@ class MyHomePage extends StatelessWidget {
                                           cubit.state.selectedReadings[index],
                                       onSelected: (reading) =>
                                           cubit.selectReading(index, reading),
+                                      horizontal: true,
                                     ),
+                                    if (index < readingGroups.length - 1)
+                                      const Divider(),
+                                  ],
+                                ],
+                              )
+                            : Table(
+                                defaultVerticalAlignment: .top,
+                                border: .symmetric(
+                                  inside: BorderSide(
+                                    color: Theme.of(context).dividerColor,
+                                  ),
+                                ),
+                                children: [
+                                  TableRow(
+                                    children: [
+                                      for (final (index, group)
+                                          in readingGroups.indexed)
+                                        KanaGroup(
+                                          kanji: group.kanji,
+                                          options: group.options,
+                                          selected: cubit
+                                              .state
+                                              .selectedReadings[index],
+                                          onSelected: (reading) => cubit
+                                              .selectReading(index, reading),
+                                        ),
+                                    ],
+                                  ),
                                 ],
                               ),
-                            ],
-                          ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: () =>
-                              context.read<LocationCubit>().nextLocation(true),
-                          child: const Text('Next Location'),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
-          );
-        },
+            const Divider(height: 1, thickness: 0.7, color: Colors.black),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const .symmetric(horizontal: 16, vertical: 16),
+                child: SizedBox(
+                  width: .infinity,
+                  child: Stack(
+                    alignment: .center,
+                    children: [
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: .circular(6),
+                          ),
+                          padding: const .symmetric(
+                            horizontal: 24,
+                            vertical: 14,
+                          ),
+                          side: BorderSide(
+                            color: allSelected
+                                ? Colors.black
+                                : Theme.of(context).disabledColor,
+                          ),
+                        ),
+                        onPressed: allSelected
+                            ? () => context.read<LocationCubit>().nextLocation(
+                                true,
+                              )
+                            : null,
+                        child: const Text('回答する'),
+                      ),
+                      Align(
+                        alignment: .centerRight,
+                        child: PopupMenuButton<Difficulty>(
+                          padding: const .all(4),
+                          icon: const Icon(CupertinoIcons.gear),
+                          style: IconButton.styleFrom(
+                            padding: const .all(4),
+                            minimumSize: .zero,
+                            tapTargetSize: .shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: .circular(6),
+                            ),
+                            side: const BorderSide(color: Colors.black),
+                          ),
+                          tooltip: '複雑さ',
+                          initialValue: cubit.state.difficulty,
+                          onSelected: cubit.setDifficulty,
+                          itemBuilder: (context) => [
+                            for (final d in Difficulty.values)
+                              CheckedPopupMenuItem<Difficulty>(
+                                value: d,
+                                checked: d == cubit.state.difficulty,
+                                child: Text(switch (d) {
+                                  .easy => '初級',
+                                  .medium => '中級',
+                                  .hard => '上級',
+                                  .extraHard => '超級',
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -137,6 +239,7 @@ class KanaGroup extends StatelessWidget {
   final List<String> options;
   final String? selected;
   final ValueChanged<String> onSelected;
+  final bool horizontal;
 
   const KanaGroup({
     super.key,
@@ -144,32 +247,44 @@ class KanaGroup extends StatelessWidget {
     required this.options,
     required this.selected,
     required this.onSelected,
+    this.horizontal = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 8),
-      child: Column(
-        children: [
-          Text(kanji, style: Theme.of(context).textTheme.headlineLarge),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: .center,
-            children: [
-              for (final option in options)
-                ChoiceChip(
-                  label: Text(option),
-                  selected: option == selected,
-                  onSelected: (_) => onSelected(option),
-                  showCheckmark: false,
-                ),
-            ],
+    final kanjiText = Text(
+      kanji,
+      style: Theme.of(context).textTheme.headlineLarge,
+    );
+    final chips = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: horizontal ? .start : .center,
+      children: [
+        for (final option in options)
+          ChoiceChip(
+            label: Text(option),
+            selected: option == selected,
+            onSelected: (_) => onSelected(option),
+            showCheckmark: false,
           ),
-        ],
-      ),
+      ],
+    );
+
+    return Padding(
+      padding: horizontal
+          ? const .symmetric(horizontal: 8, vertical: 8)
+          : const .symmetric(horizontal: 30, vertical: 8),
+      child: horizontal
+          ? Row(
+              crossAxisAlignment: .center,
+              children: [
+                kanjiText,
+                const SizedBox(width: 20),
+                Expanded(child: chips),
+              ],
+            )
+          : Column(children: [kanjiText, const SizedBox(height: 12), chips]),
     );
   }
 }
