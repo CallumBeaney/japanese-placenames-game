@@ -2,18 +2,20 @@ import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'classes.dart';
+import 'config.dart';
 
-part 'location_cubit.g.dart';
+part 'manager.g.dart';
 
 @CopyWith()
-class const LocationState({
+class const ManagerState({
   final Set<Location> locations = const {},
   final Location? currentLocation,
   final Set<Location> usedLocations = const {},
   final Set<int> correctGuessIds = const {},
-  final Difficulty difficulty = .extraHard,
+  final Difficulty difficulty = defaultDifficulty,
   final List<KanaReadingGroup> readingGroups = const [],
   final Map<int, String> selectedReadings = const {},
+  final bool hintUsed = false,
 }) {
   Set<Location> get correctLocations =>
       usedLocations.where((e) => correctGuessIds.contains(e.code)).toSet();
@@ -26,17 +28,22 @@ class const LocationState({
     return (answeredCount - correctCount).clamp(0, answeredCount);
   }
 
+  bool get canUseHint =>
+      difficulty != .hard &&
+      difficulty != .extraHard &&
+      !hintUsed &&
+      readingGroups.length - selectedReadings.length > 1;
+
   Set<int> nextCorrectGuessIds(bool correct) =>
       correct && currentLocation != null
       ? {...correctGuessIds, currentLocation!.code}
       : correctGuessIds;
 }
 
-class LocationCubit extends Cubit<LocationState> {
+class Manager extends Cubit<ManagerState> {
   final Set<Location> sourceLocations;
 
-  LocationCubit({required this.sourceLocations})
-    : super(const LocationState()) {
+  Manager({required this.sourceLocations}) : super(const ManagerState()) {
     resetLocations();
   }
 
@@ -65,14 +72,14 @@ class LocationCubit extends Cubit<LocationState> {
     ).toList()..shuffle()).toSet();
 
     if (shuffledLocations.isEmpty) {
-      emit(LocationState(difficulty: targetDifficulty));
+      emit(ManagerState(difficulty: targetDifficulty));
       return;
     }
 
     final current = shuffledLocations.first;
 
     emit(
-      LocationState(
+      ManagerState(
         locations: shuffledLocations.skip(1).toSet(),
         currentLocation: current,
         usedLocations: {current},
@@ -95,6 +102,34 @@ class LocationCubit extends Cubit<LocationState> {
     );
   }
 
+  void useHint() {
+    final loc = state.currentLocation;
+    if (loc == null || !state.canUseHint) return;
+
+    final expected = loc.nameKanaBreakdown
+        .split(',')
+        .map(kanaKit.toHiragana)
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    final unselected = [
+      for (final (i, _) in state.readingGroups.indexed)
+        if (!state.selectedReadings.containsKey(i) && i < expected.length) i,
+    ];
+    if (unselected.length <= 1) return; // dont want them doing 3/4 and then just hacking it with the last one innit
+
+    final targetIndex = (unselected..shuffle()).first;
+    emit(
+      state.copyWith(
+        selectedReadings: {
+          ...state.selectedReadings,
+          targetIndex: expected[targetIndex],
+        },
+        hintUsed: true,
+      ),
+    );
+  }
+
   void nextLocation(bool correct) {
     if (state.locations.isEmpty) {
       resetLocations();
@@ -111,6 +146,7 @@ class LocationCubit extends Cubit<LocationState> {
         correctGuessIds: state.nextCorrectGuessIds(correct),
         readingGroups: buildReadingGroups(next, state.difficulty),
         selectedReadings: const {},
+        hintUsed: false,
       ),
     );
   }
@@ -124,9 +160,8 @@ class LocationCubit extends Cubit<LocationState> {
         .where((s) => s.isNotEmpty)
         .toList();
     if (state.selectedReadings.length != expected.length) return false;
-    for (var i = 0; i < expected.length; i++) {
-      if (state.selectedReadings[i] != expected[i]) return false;
-    }
-    return true;
+    return expected.indexed.every(
+      (entry) => state.selectedReadings[entry.$1] == entry.$2,
+    );
   }
 }

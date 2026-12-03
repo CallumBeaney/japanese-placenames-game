@@ -1,3 +1,4 @@
+import 'package:jp_placenames_game/config.dart';
 import 'package:jp_placenames_game/kanjidict.dart';
 import 'package:jp_placenames_game/placenames.dart';
 import 'package:json_annotation/json_annotation.dart';
@@ -33,28 +34,6 @@ class const Location({
 }
 
 enum Difficulty { easy, medium, hard, extraHard }
-
-int maxReadingsFor(Difficulty difficulty) => switch (difficulty) {
-  .easy => 3,
-  .medium => 4,
-  .hard => 5,
-  .extraHard => 6,
-};
-
-int minRandomReadingsFor(Difficulty difficulty) => switch (difficulty) {
-  .easy => 0,
-  .medium => 1,
-  .hard => 2,
-  .extraHard => 2,
-};
-
-(int, int) kanjiCountForDifficulty(Difficulty difficulty) =>
-    switch (difficulty) {
-      .easy => (2, 3),
-      .medium => (2, 4),
-      .hard => (3, 5),
-      .extraHard => (5, 7),
-    };
 
 Set<String> readingsFor(String kanji) =>
     kanjiDict[kanji]

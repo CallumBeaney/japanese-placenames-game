@@ -1,35 +1,37 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'location_cubit.dart';
+part of 'manager.dart';
 
 // **************************************************************************
 // CopyWithGenerator
 // **************************************************************************
 
-abstract class _$LocationStateCWProxy {
-  LocationState locations(Set<Location> locations);
+abstract class _$ManagerStateCWProxy {
+  ManagerState locations(Set<Location> locations);
 
-  LocationState currentLocation(Location? currentLocation);
+  ManagerState currentLocation(Location? currentLocation);
 
-  LocationState usedLocations(Set<Location> usedLocations);
+  ManagerState usedLocations(Set<Location> usedLocations);
 
-  LocationState correctGuessIds(Set<int> correctGuessIds);
+  ManagerState correctGuessIds(Set<int> correctGuessIds);
 
-  LocationState difficulty(Difficulty difficulty);
+  ManagerState difficulty(Difficulty difficulty);
 
-  LocationState readingGroups(List<KanaReadingGroup> readingGroups);
+  ManagerState readingGroups(List<KanaReadingGroup> readingGroups);
 
-  LocationState selectedReadings(Map<int, String> selectedReadings);
+  ManagerState selectedReadings(Map<int, String> selectedReadings);
+
+  ManagerState hintUsed(bool hintUsed);
 
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
-  /// The public API rejects `null` for non-nullable fields. To update a single field use `LocationState(...).copyWith.fieldName(value)`.
+  /// The public API rejects `null` for non-nullable fields. To update a single field use `ManagerState(...).copyWith.fieldName(value)`.
   ///
   /// Example:
   /// ```dart
-  /// LocationState(...).copyWith(id: 12, name: "My name")
+  /// ManagerState(...).copyWith(id: 12, name: "My name")
   /// ```
-  LocationState call({
+  ManagerState call({
     Set<Location> locations,
     Location? currentLocation,
     Set<Location> usedLocations,
@@ -37,54 +39,57 @@ abstract class _$LocationStateCWProxy {
     Difficulty difficulty,
     List<KanaReadingGroup> readingGroups,
     Map<int, String> selectedReadings,
+    bool hintUsed,
   });
 }
 
 /// Callable proxy for `copyWith` functionality.
-/// Use as `instanceOfLocationState.copyWith(...)` or call `instanceOfLocationState.copyWith.fieldName(value)` for a single field.
-class _$LocationStateCWProxyImpl implements _$LocationStateCWProxy {
-  const _$LocationStateCWProxyImpl(this._value);
+/// Use as `instanceOfManagerState.copyWith(...)` or call `instanceOfManagerState.copyWith.fieldName(value)` for a single field.
+class _$ManagerStateCWProxyImpl implements _$ManagerStateCWProxy {
+  const _$ManagerStateCWProxyImpl(this._value);
 
-  final LocationState _value;
-
-  @override
-  LocationState locations(Set<Location> locations) =>
-      call(locations: locations);
+  final ManagerState _value;
 
   @override
-  LocationState currentLocation(Location? currentLocation) =>
+  ManagerState locations(Set<Location> locations) => call(locations: locations);
+
+  @override
+  ManagerState currentLocation(Location? currentLocation) =>
       call(currentLocation: currentLocation);
 
   @override
-  LocationState usedLocations(Set<Location> usedLocations) =>
+  ManagerState usedLocations(Set<Location> usedLocations) =>
       call(usedLocations: usedLocations);
 
   @override
-  LocationState correctGuessIds(Set<int> correctGuessIds) =>
+  ManagerState correctGuessIds(Set<int> correctGuessIds) =>
       call(correctGuessIds: correctGuessIds);
 
   @override
-  LocationState difficulty(Difficulty difficulty) =>
+  ManagerState difficulty(Difficulty difficulty) =>
       call(difficulty: difficulty);
 
   @override
-  LocationState readingGroups(List<KanaReadingGroup> readingGroups) =>
+  ManagerState readingGroups(List<KanaReadingGroup> readingGroups) =>
       call(readingGroups: readingGroups);
 
   @override
-  LocationState selectedReadings(Map<int, String> selectedReadings) =>
+  ManagerState selectedReadings(Map<int, String> selectedReadings) =>
       call(selectedReadings: selectedReadings);
+
+  @override
+  ManagerState hintUsed(bool hintUsed) => call(hintUsed: hintUsed);
 
   /// Creates a new instance with the provided field values.
   /// Omitted fields keep their values; explicit `null` clears nullable fields.
-  /// The public API rejects `null` for non-nullable fields. To update a single field use `LocationState(...).copyWith.fieldName(value)`.
+  /// The public API rejects `null` for non-nullable fields. To update a single field use `ManagerState(...).copyWith.fieldName(value)`.
   ///
   /// Example:
   /// ```dart
-  /// LocationState(...).copyWith(id: 12, name: "My name")
+  /// ManagerState(...).copyWith(id: 12, name: "My name")
   /// ```
   @override
-  LocationState call({
+  ManagerState call({
     Object? locations = const $CopyWithPlaceholder(),
     Object? currentLocation = const $CopyWithPlaceholder(),
     Object? usedLocations = const $CopyWithPlaceholder(),
@@ -92,8 +97,9 @@ class _$LocationStateCWProxyImpl implements _$LocationStateCWProxy {
     Object? difficulty = const $CopyWithPlaceholder(),
     Object? readingGroups = const $CopyWithPlaceholder(),
     Object? selectedReadings = const $CopyWithPlaceholder(),
+    Object? hintUsed = const $CopyWithPlaceholder(),
   }) {
-    return LocationState(
+    return ManagerState(
       locations: locations == const $CopyWithPlaceholder() || locations == null
           ? _value.locations
           // ignore: cast_nullable_to_non_nullable
@@ -129,13 +135,17 @@ class _$LocationStateCWProxyImpl implements _$LocationStateCWProxy {
           ? _value.selectedReadings
           // ignore: cast_nullable_to_non_nullable
           : selectedReadings as Map<int, String>,
+      hintUsed: hintUsed == const $CopyWithPlaceholder() || hintUsed == null
+          ? _value.hintUsed
+          // ignore: cast_nullable_to_non_nullable
+          : hintUsed as bool,
     );
   }
 }
 
-extension $LocationStateCopyWith on LocationState {
+extension $ManagerStateCopyWith on ManagerState {
   /// Returns a callable class used to build a new instance with modified fields.
-  /// Example: `instanceOfLocationState.copyWith(...)` or `instanceOfLocationState.copyWith.fieldName(...)`.
+  /// Example: `instanceOfManagerState.copyWith(...)` or `instanceOfManagerState.copyWith.fieldName(...)`.
   // ignore: library_private_types_in_public_api
-  _$LocationStateCWProxy get copyWith => _$LocationStateCWProxyImpl(this);
+  _$ManagerStateCWProxy get copyWith => _$ManagerStateCWProxyImpl(this);
 }

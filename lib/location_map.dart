@@ -17,7 +17,11 @@ class LocationMap extends StatefulWidget {
 class _LocationMapState extends State<LocationMap>
     with TickerProviderStateMixin {
   static const _defaultCenter = LatLng(36.2048, 138.2529);
-  static const _defaultZoom = 8.0;
+  static const _defaultZoom = 7.0;
+  static final _japanBounds = LatLngBounds(
+    const LatLng(23.5, 122.0),
+    const LatLng(46.5, 147.0),
+  );
 
   final MapController _controller = MapController();
   AnimationController? _animController;
@@ -86,10 +90,13 @@ class _LocationMapState extends State<LocationMap>
           initialZoom: _defaultZoom,
           minZoom: 4,
           maxZoom: 8,
+          cameraConstraint: .containCenter(bounds: _japanBounds),
           backgroundColor: Colors.white,
           backgroundGridOptions: null,
           interactionOptions: const InteractionOptions(
             flags:
+                InteractiveFlag.drag |
+                InteractiveFlag.flingAnimation |
                 InteractiveFlag.pinchZoom |
                 InteractiveFlag.doubleTapZoom |
                 InteractiveFlag.scrollWheelZoom,
@@ -134,10 +141,8 @@ class _LocationMapState extends State<LocationMap>
                         loc.nameKanji,
                         maxLines: 1,
                         overflow: .ellipsis,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Colors.black,
-                          fontWeight: FontWeight.normal,
-                        ),
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: Colors.black, fontWeight: .w500),
                       ),
                     ),
                   ),

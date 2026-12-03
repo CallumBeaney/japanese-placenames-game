@@ -1,14 +1,22 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import './answer_result_dialog.dart';
-import './classes.dart';
-import './location_cubit.dart';
+import './manager.dart';
 import './location_map.dart';
 import './placenames.dart';
+import './settings_dialog.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // CanvasKit can't use system CJK fonts; wait for the bundled faces so the
+  // first paint doesn't flash tofu while a fallback resolves.
+  final loader = FontLoader('NotoSansJP')
+    ..addFont(rootBundle.load('fonts/NotoSansJP-Regular.ttf'))
+    ..addFont(rootBundle.load('fonts/NotoSansJP-Bold.ttf'));
+  await loader.load();
   runApp(const MyApp());
 }
 
@@ -19,17 +27,18 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       lazy: false,
-      create: (_) => LocationCubit(sourceLocations: placenames),
+      create: (_) => Manager(sourceLocations: placenames),
       child: MaterialApp(
-        title: 'Flutter Demo',
+        title: '発音地獄',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: .fromSeed(
             seedColor: Colors.grey,
             dynamicSchemeVariant: .monochrome,
           ),
+          fontFamily: 'NotoSansJP',
         ),
-        home: const MyHomePage(title: '発音拷問ゲーム'),
+        home: const MyHomePage(title: '発音地獄ゲーム'),
       ),
     );
   }
@@ -53,7 +62,7 @@ class _MyHomePageState extends State<MyHomePage> {
     super.dispose();
   }
 
-  void _showResultModal(BuildContext context, LocationCubit cubit) {
+  void _showResultModal(BuildContext context, Manager cubit) {
     final location = cubit.state.currentLocation;
     if (location == null) return;
 
@@ -84,15 +93,33 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  void _showSettingsModal(BuildContext context) {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: '設定',
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 250),
+      transitionBuilder: (context, animation, secondaryAnimation, child) =>
+          FadeTransition(opacity: animation, child: child),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) =>
+          const SettingsDialog(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cubit = context.watch<LocationCubit>();
+    final cubit = context.watch<Manager>();
     final readingGroups = cubit.state.readingGroups;
     final allSelected =
         readingGroups.isNotEmpty &&
         cubit.state.selectedReadings.length == readingGroups.length;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isNarrow =
+        screenWidth < 600 ||
+        (readingGroups.isNotEmpty && screenWidth / readingGroups.length < 200);
 
-    return BlocListener<LocationCubit, LocationState>(
+    return BlocListener<Manager, ManagerState>(
       listenWhen: (previous, current) =>
           previous.currentLocation != current.currentLocation,
       listener: (context, state) {
@@ -105,12 +132,21 @@ class _MyHomePageState extends State<MyHomePage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: kToolbarHeight / 2,
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-          title: Text(
-            widget.title,
-            style: Theme.of(context).textTheme.titleMedium,
+        appBar: PreferredSize(
+          preferredSize: const .fromHeight(kToolbarHeight / 2),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => _showSettingsModal(context),
+              child: AppBar(
+                toolbarHeight: kToolbarHeight / 2,
+                backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+                title: Text(
+                  widget.title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
           ),
         ),
         body: Column(
@@ -159,11 +195,6 @@ class _MyHomePageState extends State<MyHomePage> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isNarrow =
-                      constraints.maxWidth < 600 ||
-                      (readingGroups.isNotEmpty &&
-                          constraints.maxWidth / readingGroups.length < 200);
-
                   return SingleChildScrollView(
                     controller: _scrollController,
                     padding: const .symmetric(horizontal: 16, vertical: 12),
@@ -237,56 +268,70 @@ class _MyHomePageState extends State<MyHomePage> {
                   child: Stack(
                     alignment: .center,
                     children: [
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: .circular(6),
-                          ),
-                          padding: const .symmetric(
-                            horizontal: 24,
-                            vertical: 14,
-                          ),
-                          side: BorderSide(
-                            color: allSelected
-                                ? Colors.black
-                                : Theme.of(context).disabledColor,
+                      Align(
+                        alignment: .centerLeft,
+                        child: SizedBox(
+                          height: 36,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              padding: const .symmetric(horizontal: 10),
+                              minimumSize: .zero,
+                              tapTargetSize: .shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: .circular(6),
+                              ),
+                              side: BorderSide(
+                                color: cubit.state.canUseHint
+                                    ? Colors.black
+                                    : Theme.of(context).disabledColor,
+                              ),
+                            ),
+                            onPressed: cubit.state.canUseHint
+                                ? cubit.useHint
+                                : null,
+                            child: Text(isNarrow ? 'ﾋﾝﾄ' : 'ヒント'),
                           ),
                         ),
-                        onPressed: allSelected
-                            ? () => _showResultModal(context, cubit)
-                            : null,
-                        child: const Text('回答する'),
+                      ),
+                      SizedBox(
+                        height: 36,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            padding: const .symmetric(horizontal: 24),
+                            minimumSize: .zero,
+                            tapTargetSize: .shrinkWrap,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: .circular(6),
+                            ),
+                            side: BorderSide(
+                              color: allSelected
+                                  ? Colors.black
+                                  : Theme.of(context).disabledColor,
+                            ),
+                          ),
+                          onPressed: allSelected
+                              ? () => _showResultModal(context, cubit)
+                              : null,
+                          child: const Text('回答する'),
+                        ),
                       ),
                       Align(
                         alignment: .centerRight,
-                        child: PopupMenuButton<Difficulty>(
-                          padding: const .all(4),
+                        child: IconButton(
+                          padding: .zero,
                           icon: const Icon(CupertinoIcons.gear),
                           style: IconButton.styleFrom(
-                            padding: const .all(4),
+                            padding: .zero,
                             minimumSize: .zero,
+                            fixedSize: const .square(36),
                             tapTargetSize: .shrinkWrap,
                             shape: RoundedRectangleBorder(
                               borderRadius: .circular(6),
                             ),
                             side: const BorderSide(color: Colors.black),
                           ),
-                          tooltip: '複雑さ',
-                          initialValue: cubit.state.difficulty,
-                          onSelected: cubit.setDifficulty,
-                          itemBuilder: (context) => [
-                            for (final d in Difficulty.values)
-                              CheckedPopupMenuItem<Difficulty>(
-                                value: d,
-                                checked: d == cubit.state.difficulty,
-                                child: Text(switch (d) {
-                                  .easy => '初級',
-                                  .medium => '中級',
-                                  .hard => '上級',
-                                  .extraHard => '超級',
-                                }),
-                              ),
-                          ],
+                          tooltip: '設定',
+                          onPressed: () => _showSettingsModal(context),
                         ),
                       ),
                     ],
