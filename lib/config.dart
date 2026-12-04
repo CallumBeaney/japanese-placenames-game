@@ -37,5 +37,6 @@ int mapInteractionFlagsFor(Difficulty difficulty) => switch (difficulty) {
     InteractiveFlag.pinchZoom |
         InteractiveFlag.doubleTapZoom |
         InteractiveFlag.scrollWheelZoom,
-  .hard || .extraHard => InteractiveFlag.none,
+  .hard => InteractiveFlag.doubleTapZoom,
+  .extraHard => InteractiveFlag.none,
 };
